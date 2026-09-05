@@ -148,3 +148,58 @@ def merge(state, result, message_id, text):
     out["incident_summary"] = None
     out["reviewed"] = False
     return out
+
+def applicable(state, q, pid):
+    if not q.parent:
+        return True
+    parent = get_field(state, q.parent, pid)
+    parent_q = INDEX[q.parent]
+    return parent["status"] == "answered" and (
+        parent["value"] is True if parent_q.kind == "bool" else bool(parent["value"]))
+
+def next_question(state):
+    if state["emergency"]:
+        return None
+    for q in QUESTIONS:
+        ids = list(state["people"]) if q.person else [None]
+        for pid in ids:
+            f = get_field(state, q.key, pid)
+            if not applicable(state, q, pid) or f["status"] in TERMINAL:
+                continue
+            if f["clarifications"] >= 2:
+                continue
+            text = q.text.format(person=state["people"][pid]["label"] if pid else "")
+            if f["status"] == "partial":
+                text = f'You provided {f["value"]!r}. Please clarify the missing detail. ' + text
+            if f["status"] == "conflicting":
+                candidates = list(dict.fromkeys(str(h["value"]) for h in f["history"] if h["status"] in {"answered", "partial"}))
+                text = "I have conflicting accounts: " + " / ".join(candidates) + ". Which is correct? " + text
+            return {"key": q.key, "person_id": pid, "priority": q.priority, "text": text}
+    return None
+
+def process(state, text, extractor):
+    asked = next_question(state)
+    mid = f'm{len(state["messages"]) + 1}'
+    result = extractor.extract(state, text, asked)
+    out = merge(state, result, mid, text)
+    out["messages"].append({"id": mid, "role": "user", "text": text, "question": asked,
+                            "timestamp": dt.datetime.now(dt.timezone.utc).isoformat()})
+    if asked:
+        f = get_field(out, asked["key"], asked["person_id"])
+        if f["status"] not in TERMINAL:
+            f["clarifications"] += 1
+    return out
+
+def skip(state):
+    out = copy.deepcopy(state)
+    q = next_question(out)
+    if q:
+        mid = f'm{len(out["messages"]) + 1}'
+        f = get_field(out, q["key"], q["person_id"])
+        f.update(value=None, status="declined", source=mid)
+        f["history"].append({"value": None, "status": "declined", "source": mid,
+                              "quote": "[Skip button]", "correction": False, "document_verified": False})
+        out["messages"].append({"id": mid, "role": "user", "text": "[Skipped]", "question": q})
+        out["incident_summary"] = None
+        out["reviewed"] = False
+    return out
