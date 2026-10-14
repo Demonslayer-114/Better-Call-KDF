@@ -1,4 +1,4 @@
-"""Thin wrapper so both sub-apps and the root share one LiteLLM client factory."""
+"""Shared LiteLLM client used by accused_lens and root. so both sub-apps and the root share one LiteLLM client factory."""
 import os
 from openai import OpenAI
 
