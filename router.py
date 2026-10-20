@@ -53,6 +53,8 @@ def routing_schema():
     return schema
 
 
+# Quote validation covers all three user-supplied answer fields.
+
 def route_query(query: str, api_key: str, model: str = 'gpt-6-luna',
                 *, name: str = '', respondent_role: str = '', client=None) -> RouteDecision:
     """Classify an incident description, preserving uncertainty rather than guessing.
