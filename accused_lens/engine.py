@@ -1,4 +1,4 @@
-"""Validated state, merge policy, deterministic scheduling and attributed reports."""
+"""Validated state, merge policy (strict label equality in _is_same_person), deterministic scheduling and attributed reports."""
 import calendar
 import copy
 import datetime as dt
