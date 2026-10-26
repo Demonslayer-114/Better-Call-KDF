@@ -1,1 +1,1 @@
-"""Accused-side intake package."""
+"""Nyaya Lens intake pipeline."""

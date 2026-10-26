@@ -78,7 +78,6 @@ def switch_case(state, side, extractor):
             out = engine.merge(out, result, message['id'], text)
         out['messages'].append(dict(message))
     previous = state.get('routing', {})
-    # Preserve previous routing metadata so the history is not lost.
     out['routing'] = {'method': 'user_switch', 'route': side, 'previous': previous}
     return out
 
